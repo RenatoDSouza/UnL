@@ -20,7 +20,13 @@ LOGGER = logging.getLogger(__name__)
 class FederatedTrainingRun:
     server: FederatedServer
     clients: list[FederatedClient]
-    eval_cap: int = 300
+    evaluation_split: str = "validation"
+    eval_cap: int | None = None
+    fail_on_metric_error: bool = True
+
+    def __post_init__(self) -> None:
+        if self.evaluation_split not in {"validation", "test"}:
+            raise ValueError("Evaluation split must be validation or test")
 
     def run(
         self,
@@ -53,8 +59,9 @@ class FederatedTrainingRun:
         if not self.clients:
             return
         try:
-            x = np.concatenate([c.x_train for c in self.clients], axis=0)
-            y = np.concatenate([c.y_train for c in self.clients], axis=0)
+            x, y = collect_evaluation_data(self.clients, self.evaluation_split)
+            if len(x) == 0:
+                raise ValueError(f"Evaluation split {self.evaluation_split!r} is empty")
             if self.eval_cap and len(x) > self.eval_cap:
                 rng = np.random.default_rng(0)
                 idx = rng.choice(len(x), size=self.eval_cap, replace=False)
@@ -70,5 +77,36 @@ class FederatedTrainingRun:
             model.weights = np.asarray(global_weights, dtype=float).reshape(model.weights.shape)
             result.metrics["global_accuracy"] = evaluate_accuracy(model, x, y)
             result.metrics["global_loss"] = float(model.loss(x, y))
-        except Exception:  # metrics must never break the training loop
+            from qfl.evaluation.predictive import evaluate_federated_predictions
+            per_client = {}
+            x_name, y_name = (("x_val", "y_val") if self.evaluation_split == "validation" else ("x_test", "y_test"))
+            for client in self.clients:
+                cx, cy = getattr(client, x_name), getattr(client, y_name)
+                if cx is not None and len(cx):
+                    per_client[client.client_id] = (cy, model.predict_proba(cx))
+            metrics = evaluate_federated_predictions(per_client)
+            result.metrics["micro_balanced_accuracy"] = metrics["micro"]["balanced_accuracy"]
+            result.metrics["macro_balanced_accuracy"] = metrics["macro"]["balanced_accuracy"]
+            result.metrics["micro_roc_auc"] = metrics["micro"]["roc_auc"]
+            result.metrics["worst_client_balanced_accuracy"] = metrics["worst_client_balanced_accuracy"]
+            result.metrics["metrics_valid"] = True
+        except Exception:
             LOGGER.warning("Could not compute global round metrics", exc_info=True)
+            result.metrics["metrics_valid"] = False
+            if self.fail_on_metric_error:
+                raise
+
+
+def collect_evaluation_data(clients: list[FederatedClient], split: str) -> tuple[np.ndarray, np.ndarray]:
+    if split == "validation":
+        pairs = [(client.x_val, client.y_val) for client in clients]
+    elif split == "test":
+        pairs = [(client.x_test, client.y_test) for client in clients]
+    else:
+        raise ValueError("Evaluation split must be validation or test")
+    xs = [x for x, _ in pairs if x is not None and len(x)]
+    ys = [y for x, y in pairs if x is not None and y is not None and len(x)]
+    if not xs:
+        exemplar = clients[0].x_train if clients else np.empty((0, 0))
+        return exemplar[:0], np.empty((0,), dtype=int)
+    return np.concatenate(xs), np.concatenate(ys)

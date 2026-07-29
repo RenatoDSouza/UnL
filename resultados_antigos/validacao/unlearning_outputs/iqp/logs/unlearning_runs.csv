@@ -1,0 +1,10 @@
+seed,encoding,scope,name,value
+7,iqp,main,qfi_trace,23.39889221865982
+7,iqp,main,forget_set_accuracy,0.75
+7,iqp,main,forget_set_loss,0.23037970477307135
+7,iqp,main,retain_set_accuracy,0.75
+7,iqp,main,retain_set_loss,0.22911229952049025
+7,iqp,main,uninformed_accuracy,0.6666666666666666
+7,iqp,main,mia_auc,0.6309912854030502
+7,iqp,main,remaining_clients,1.0
+7,iqp,main,duration,1.3416285809362307

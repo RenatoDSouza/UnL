@@ -1,0 +1,8 @@
+Status: completed
+Experimento: QFL training (reupload, seed=7)
+Progresso: 1/1
+Atualizado (UTC): 2026-07-20T21:51:12.845840+00:00
+ETA (segundos): 0.0
+seed: 7
+encoding: "reupload"
+metrics: {"duration": 1.6342081089969724, "global_accuracy": 0.7916666666666666, "global_loss": 0.19435526939328304, "num_clients": 2.0, "train_accuracy": 0.7916666666666666, "train_loss": 0.18836505943604753}

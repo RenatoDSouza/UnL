@@ -11,5 +11,5 @@ experiments/**/logs/
 experiments/**/outputs/
 data/*.npz
 .runtime/
+/resultados/
 **/.ipynb_checkpoints/
-

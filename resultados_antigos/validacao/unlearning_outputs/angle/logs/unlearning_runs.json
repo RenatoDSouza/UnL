@@ -1,0 +1,165 @@
+{
+  "runs": [
+    {
+      "encoding": "angle",
+      "seed": 7,
+      "summary": {
+        "baselines": {
+          "no_unlearning": {
+            "accepted_step_sizes": [],
+            "duration": 4.995582013041712,
+            "forget_accuracy_after": 0.75,
+            "forget_accuracy_before": 0.75,
+            "forget_loss_after": 0.18599921735231792,
+            "forget_loss_before": 0.18599921735231792,
+            "mia_auc_after": 0.556781045751634,
+            "mia_auc_before": 0.556781045751634,
+            "qfi_condition_number": null,
+            "qfi_trace_after": 18.71695539466046,
+            "qfi_trace_before": 18.71695539466046,
+            "retain_accuracy_after": 0.8333333333333334,
+            "retain_accuracy_before": 0.8333333333333334,
+            "retain_loss_after": 0.17801857196031912,
+            "retain_loss_before": 0.1780185719603191,
+            "retrain_forget_accuracy": 0.6666666666666666,
+            "retrain_retain_accuracy": 0.8333333333333334,
+            "shap_drop_mean": 0.0,
+            "unlearning_steps": 0.0
+          },
+          "qfi_only": {
+            "accepted_step_sizes": [],
+            "duration": 6.033553285058588,
+            "forget_accuracy_after": 0.75,
+            "forget_accuracy_before": 0.75,
+            "forget_loss_after": 0.18599921735231792,
+            "forget_loss_before": 0.18599921735231792,
+            "mia_auc_after": 0.556781045751634,
+            "mia_auc_before": 0.556781045751634,
+            "qfi_condition_number": 4.635013415162481,
+            "qfi_trace_after": 18.71695539466046,
+            "qfi_trace_before": 18.71695539466046,
+            "retain_accuracy_after": 0.8333333333333334,
+            "retain_accuracy_before": 0.8333333333333334,
+            "retain_loss_after": 0.17801857196031912,
+            "retain_loss_before": 0.1780185719603191,
+            "retrain_forget_accuracy": 0.6666666666666666,
+            "retrain_retain_accuracy": 0.8333333333333334,
+            "shap_drop_mean": 0.0,
+            "unlearning_steps": 0.0
+          },
+          "retrain_complete": {
+            "duration": 0.45930260804016143,
+            "forget_accuracy": 0.6666666666666666,
+            "forget_accuracy_after": 0.6666666666666666,
+            "mia_auc": 0.545479302832244,
+            "mia_auc_after": 0.545479302832244,
+            "qfi_trace": 18.54238292309544,
+            "qfi_trace_after": 18.54238292309544,
+            "retain_accuracy": 0.8333333333333334,
+            "retain_accuracy_after": 0.8333333333333334
+          },
+          "shap_only": {
+            "accepted_step_sizes": [],
+            "duration": 5.788762582000345,
+            "forget_accuracy_after": 0.75,
+            "forget_accuracy_before": 0.75,
+            "forget_loss_after": 0.18599921735231792,
+            "forget_loss_before": 0.18599921735231792,
+            "mia_auc_after": 0.556781045751634,
+            "mia_auc_before": 0.556781045751634,
+            "qfi_condition_number": null,
+            "qfi_trace_after": 18.71695539466046,
+            "qfi_trace_before": 18.71695539466046,
+            "retain_accuracy_after": 0.8333333333333334,
+            "retain_accuracy_before": 0.8333333333333334,
+            "retain_loss_after": 0.17801857196031912,
+            "retain_loss_before": 0.1780185719603191,
+            "retrain_forget_accuracy": 0.6666666666666666,
+            "retrain_retain_accuracy": 0.8333333333333334,
+            "shap_drop_mean": 0.0,
+            "unlearning_steps": 0.0
+          },
+          "shap_qfi": {
+            "accepted_step_sizes": [],
+            "duration": 5.97784121602308,
+            "forget_accuracy_after": 0.75,
+            "forget_accuracy_before": 0.75,
+            "forget_loss_after": 0.18599921735231792,
+            "forget_loss_before": 0.18599921735231792,
+            "mia_auc_after": 0.556781045751634,
+            "mia_auc_before": 0.556781045751634,
+            "qfi_condition_number": 4.635013415162481,
+            "qfi_trace_after": 18.71695539466046,
+            "qfi_trace_before": 18.71695539466046,
+            "retain_accuracy_after": 0.8333333333333334,
+            "retain_accuracy_before": 0.8333333333333334,
+            "retain_loss_after": 0.17801857196031912,
+            "retain_loss_before": 0.1780185719603191,
+            "retrain_forget_accuracy": 0.6666666666666666,
+            "retrain_retain_accuracy": 0.8333333333333334,
+            "shap_drop_mean": 0.0,
+            "unlearning_steps": 0.0
+          }
+        },
+        "main": {
+          "duration": 0.9692278589354828,
+          "excluded_client": "client_0",
+          "forget_set_accuracy": 0.75,
+          "forget_set_loss": 0.18599921735231792,
+          "global_weights": [
+            [
+              [
+                0.16912594761654093,
+                0.051290674394234084,
+                0.00328201636785844
+              ],
+              [
+                0.04033235092272331,
+                -0.1621149361727301,
+                0.00020655729059481433
+              ],
+              [
+                0.000255553591359725,
+                -0.14630044331147307,
+                0.10219272024652323
+              ],
+              [
+                0.06019047983792207,
+                -0.06577309655579312,
+                -0.01700898497714521
+              ]
+            ],
+            [
+              [
+                0.05052993741967517,
+                -0.0261356415191647,
+                -0.024274907867254662
+              ],
+              [
+                -0.14532414124907908,
+                0.05545803118918879,
+                0.012388090528703844
+              ],
+              [
+                0.027970167997240065,
+                -0.11752650412404925,
+                0.16506996911864757
+              ],
+              [
+                0.015433553545635803,
+                -0.03871399432863881,
+                0.2029072220761112
+              ]
+            ]
+          ],
+          "mia_auc": 0.556781045751634,
+          "qfi_trace": 18.71695539466046,
+          "remaining_clients": 1.0,
+          "retain_set_accuracy": 0.8333333333333334,
+          "retain_set_loss": 0.17801857196031912,
+          "uninformed_accuracy": 0.6666666666666666
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "current_step": 1,
+  "encoding": "angle",
+  "eta_seconds": 0.0,
+  "label": "QFL training (angle, seed=7)",
+  "metrics": {
+    "duration": 1.4959562650183216,
+    "global_accuracy": 0.7916666666666666,
+    "global_loss": 0.1820088946563185,
+    "num_clients": 2.0,
+    "train_accuracy": 0.8333333333333334,
+    "train_loss": 0.1762400909018328
+  },
+  "seed": 7,
+  "status": "completed",
+  "summary": {
+    "encoding": "angle",
+    "metrics": {
+      "duration": 1.4959562650183216,
+      "global_accuracy": 0.7916666666666666,
+      "global_loss": 0.1820088946563185,
+      "num_clients": 2.0,
+      "train_accuracy": 0.8333333333333334,
+      "train_loss": 0.1762400909018328
+    },
+    "rounds": [
+      {
+        "global_accuracy": 0.7916666666666666,
+        "global_loss": 0.1820088946563185,
+        "num_clients": 2.0,
+        "train_accuracy": 0.8333333333333334,
+        "train_loss": 0.1762400909018328
+      }
+    ],
+    "seed": 7
+  },
+  "total_steps": 1,
+  "updated_at_utc": "2026-07-20T21:49:59.505347+00:00"
+}

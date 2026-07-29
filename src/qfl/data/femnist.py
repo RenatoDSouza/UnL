@@ -19,6 +19,24 @@ class FEMNISTSplit:
     # genuine *non-members* for membership-inference evaluation.
     x_eval: np.ndarray | None = None
     y_eval: np.ndarray | None = None
+    x_test: np.ndarray | None = None
+    y_test: np.ndarray | None = None
+
+    @property
+    def x_train(self) -> np.ndarray:
+        return self.x
+
+    @property
+    def y_train(self) -> np.ndarray:
+        return self.y
+
+    @property
+    def x_val(self) -> np.ndarray:
+        return self.x_eval if self.x_eval is not None else self.x[:0]
+
+    @property
+    def y_val(self) -> np.ndarray:
+        return self.y_eval if self.y_eval is not None else self.y[:0]
 
 
 def load_femnist_npz(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
@@ -115,10 +133,17 @@ def partition_by_client(
     if num_clients <= 0:
         raise ValueError("num_clients must be positive")
     indices = np.array_split(np.arange(len(x)), num_clients)
-    return [
-        FEMNISTSplit(f"{client_prefix}_{idx}", x[split], y[split])
-        for idx, split in enumerate(indices)
-    ]
+    result = []
+    for idx, client_indices in enumerate(indices):
+        # A deterministic contiguous source partition followed by a fixed
+        # within-client 70/15/15 split. Callers needing writer isolation use
+        # qfl.data.splits.split_train_val_test directly.
+        shuffled = np.random.default_rng(idx).permutation(client_indices)
+        n_val = int(round(0.15 * len(shuffled))); n_test = int(round(0.15 * len(shuffled)))
+        val_idx, test_idx = shuffled[:n_val], shuffled[n_val:n_val + n_test]
+        train_idx = shuffled[n_val + n_test:]
+        result.append(FEMNISTSplit(f"{client_prefix}_{idx}", x[train_idx], y[train_idx], x[val_idx], y[val_idx], x[test_idx], y[test_idx]))
+    return result
 
 
 def select_active_clients(
@@ -199,25 +224,30 @@ def load_femnist_binary_partitions(
     x_raw = normalize_images(data["x"]).reshape(len(data["x"]), -1)
     y_all = data["y"].astype(int)
 
-    from sklearn.decomposition import PCA
-
-    features = PCA(n_components=n_features, random_state=0).fit_transform(x_raw)
-    features = ((features - features.mean(axis=0)) / (features.std(axis=0) + 1e-8)).astype(np.float32)
-
     rng = np.random.default_rng(seed)
-    order = rng.permutation(len(features))
-    features, y_all = features[order], y_all[order]
-    parts = np.array_split(np.arange(len(features)), num_clients)
-
-    splits: list[FEMNISTSplit] = []
+    order = rng.permutation(len(x_raw))
+    x_raw, y_all = x_raw[order], y_all[order]
+    parts = np.array_split(np.arange(len(x_raw)), num_clients)
+    index_splits = []
     for pid, part in enumerate(parts):
-        x, y = features[part], y_all[part]
-        p = rng.permutation(len(x))
-        n_eval = int(round(eval_fraction * len(x)))
-        eval_idx, train_idx = p[:n_eval], p[n_eval:]
-        splits.append(
-            FEMNISTSplit(f"client_{pid}", x[train_idx], y[train_idx], x[eval_idx], y[eval_idx])
-        )
+        p = rng.permutation(part)
+        n_eval = int(round(eval_fraction * len(part)))
+        n_val = n_eval // 2
+        index_splits.append((p[n_eval:], p[:n_val], p[n_val:n_eval]))
+
+    # Fit every learned preprocessing statistic on training observations only.
+    from sklearn.decomposition import PCA
+    train_pool = np.concatenate([train for train, _, _ in index_splits])
+    pca = PCA(n_components=n_features, random_state=0).fit(x_raw[train_pool])
+    train_projection = pca.transform(x_raw[train_pool])
+    mu = train_projection.mean(axis=0); sd = train_projection.std(axis=0) + 1e-8
+    transform = lambda idx: ((pca.transform(x_raw[idx]) - mu) / sd).astype(np.float32)
+    splits: list[FEMNISTSplit] = []
+    for pid, (train_idx, val_idx, test_idx) in enumerate(index_splits):
+        splits.append(FEMNISTSplit(
+            f"client_{pid}", transform(train_idx), y_all[train_idx],
+            transform(val_idx), y_all[val_idx], transform(test_idx), y_all[test_idx],
+        ))
     return splits
 
 

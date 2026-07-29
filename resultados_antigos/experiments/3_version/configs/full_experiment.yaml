@@ -1,0 +1,43 @@
+version: "3_version"
+
+seeds:
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
+  - 47
+  - 48
+  - 49
+  - 50
+  - 51
+
+encoding_modes:
+  - angle
+  - iqp
+  - reupload
+
+hyperparameters:
+  mask_quantile: 0.35
+  unlearn_lr: 0.10
+  damping: 0.001
+
+unlearning:
+  max_steps: 20
+  target_tolerance: 0.02
+  max_retain_accuracy_drop: 0.02
+
+feature_mode: backdoor
+n_features: 8
+num_layers: 2
+data_reuploads: 2
+num_clients: 5
+num_rounds: 20
+train_epochs: 20
+train_lr: 0.2
+max_samples_per_client: 120
+
+bootstrap:
+  enabled: true
+  n_resamples: 2000
+  confidence_level: 0.95

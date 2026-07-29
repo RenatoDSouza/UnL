@@ -1,0 +1,13 @@
+{
+  "run_id": "train_angle_seed-42_lr-0.2_ep-20_l-3_r-3",
+  "encoding": "angle",
+  "seed": 42,
+  "train_lr": 0.2,
+  "train_epochs": 20,
+  "num_layers": 3,
+  "data_reuploads": 3,
+  "status": "completed",
+  "duration": 1966.2189917338546,
+  "forget_accuracy": 0.7666666666666667,
+  "retain_accuracy": 0.7
+}

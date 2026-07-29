@@ -65,8 +65,19 @@ class QuantumClassifier:
         return qml.expval(qml.PauliZ(0))
 
     def predict_proba(self, inputs):
-        values = [self._qnode(sample, self.weights) for sample in inputs]
-        probs = (pnp.array(values) + 1.0) / 2.0
+        inputs = pnp.asarray(inputs)
+        if inputs.ndim == 1:
+            inputs = pnp.expand_dims(inputs, 0)
+        if len(inputs) == 0:
+            return pnp.empty((0, 2))
+
+        if self.encoding == "iqp":
+            values = [self._qnode(sample, self.weights) for sample in inputs]
+            probs = (pnp.array(values) + 1.0) / 2.0
+        else:
+            values = self._qnode(inputs, self.weights)
+            probs = (values + 1.0) / 2.0
+
         return pnp.stack([1.0 - probs, probs], axis=1)
 
     def loss(self, inputs, targets):

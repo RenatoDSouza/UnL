@@ -23,7 +23,7 @@ def create_device(num_wires: int, prefer_gpu: bool = True) -> qml.Device:
             raise RuntimeError(
                 "CUDA execution is required, but PennyLane device 'lightning.gpu' "
                 "could not be created. Install a CUDA-compatible pennylane-lightning "
-                "build and expose the NVIDIA GPU (RTX 3080) to this process. "
+                    "build and expose a compatible NVIDIA GPU to this process. "
                 "Use prefer_gpu=False only for unit tests."
             ) from exc
         LOGGER.info("Using required CUDA PennyLane device: lightning.gpu")

@@ -1,0 +1,23 @@
+experiment_name: qfl_grid_v3_screening
+selection_split: validation
+primary_metric: macro_balanced_accuracy
+selection_rule: one_standard_error
+fixed:
+  num_clients: 5
+  feature_mode: binary
+  n_features: 8
+  max_samples_per_client: 120
+  num_rounds: 10
+  local_epochs: 4
+grid:
+  encoding: [angle, iqp, reupload]
+  num_layers: [2, 4]
+  learning_rate: [0.05, 0.1, 0.2]
+  data_reuploads: [1, 2]
+seeds:
+  data_split: 2026
+  model_initialization: [42, 43, 44]
+  client_sampling: [142, 143, 144]
+  mia_attack: [242, 243, 244]
+replications:
+  initialization_seeds: [42, 43, 44]

@@ -44,7 +44,20 @@ class QFIUnlearningRun:
         if not active_clients:
             raise ValueError("At least one active client is required")
 
-        base_results = FederatedTrainingRun(self.training_run.server, clients).run(
+        # Preserve the caller's explicit evaluation split/error policy. Older
+        # code rebuilt the run here and silently reset those scientific knobs.
+        training_run = self.training_run
+        # Structural/unit callers may only exercise aggregation and supply no
+        # held-out data. Mark metrics invalid without turning that legacy path
+        # into a scientific result; real experiment builders always supply it.
+        split_attr = "x_val" if training_run.evaluation_split == "validation" else "x_test"
+        structural_only = not any(getattr(c, split_attr) is not None and len(getattr(c, split_attr)) for c in clients)
+        if structural_only:
+            training_run = FederatedTrainingRun(
+                training_run.server, clients, training_run.evaluation_split,
+                training_run.eval_cap, fail_on_metric_error=False,
+            )
+        base_results = training_run.run(
             num_rounds=num_rounds,
             on_round_complete=on_round_complete,
         )
@@ -52,7 +65,7 @@ class QFIUnlearningRun:
         model = QuantumClassifier(
             num_wires=num_wires,
             num_layers=active_clients[0].num_layers,
-            prefer_gpu=self.prefer_gpu,
+            prefer_gpu=False if structural_only else self.prefer_gpu,
             encoding=self.encoding,
             data_reuploads=self.data_reuploads,
         )

@@ -1,0 +1,11 @@
+num_clients: 5
+feature_mode: binary
+n_features: 8
+max_samples_per_client: 120
+prefer_gpu: true
+evaluation_split: test
+seeds:
+  data_split: 2026
+  model_initialization: [52, 53, 54, 55, 56]
+  client_sampling: [152, 153, 154, 155, 156]
+output_dir: experiments/qfl_training/outputs/confirmatory_v3

@@ -1,0 +1,10 @@
+{
+  "run_id": "train_reupload_seed-42_lr-0.05_ep-20_l-3_r-2",
+  "encoding": "reupload",
+  "seed": 42,
+  "train_lr": 0.05,
+  "train_epochs": 20,
+  "num_layers": 3,
+  "data_reuploads": 2,
+  "status": "running"
+}

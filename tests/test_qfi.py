@@ -16,7 +16,7 @@ def test_pure_state_qfim_is_four_times_fubini_study_metric():
         qml.RY(theta, wires=0)
         return qml.expval(qml.PauliZ(0))
 
-    metric = float(qml.metric_tensor(circuit)(pnp.array(0.37, requires_grad=True)))
+    metric = float(np.squeeze(qml.metric_tensor(circuit)(pnp.array(0.37, requires_grad=True))))
     assert np.isclose(metric, 0.25, atol=1e-8)
     assert np.isclose(4.0 * metric, 1.0, atol=1e-8)
 

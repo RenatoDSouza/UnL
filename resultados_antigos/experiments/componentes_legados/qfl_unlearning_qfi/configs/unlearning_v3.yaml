@@ -1,0 +1,14 @@
+excluded_client_id: client_0
+methods: [no_unlearning, retrain_complete, shap_only, qfi_only, shap_qfi]
+objective:
+  w_forget: 1.0
+  w_retain: 1.0
+  w_pred: 1.0
+  w_reg: 0.01
+effectiveness:
+  weight_tolerance: 1.0e-10
+  min_improvement: 1.0e-4
+  retain_margin: 0.02
+seeds:
+  model_initialization: [52, 53, 54, 55, 56]
+  mia_attack: [252, 253, 254, 255, 256]

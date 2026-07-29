@@ -1,0 +1,7 @@
+Status: completed
+Experimento: QFI unlearning (angle, seed=44)
+Progresso: 20/20
+Atualizado (UTC): 2026-07-21T00:55:22.300060+00:00
+ETA (segundos): 0.0
+seed: 44
+encoding: "angle"

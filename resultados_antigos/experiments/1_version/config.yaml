@@ -1,0 +1,24 @@
+# Version 1 Configuration (Original baseline parameters)
+dataset_path: null
+num_clients: 5
+num_rounds: 20
+excluded_client_id: client_0
+seed: 42
+seeds: [42, 43, 44]
+encoding_modes: [angle, iqp, reupload]
+data_reuploads: 2
+prefer_gpu: true
+
+# Representation / model capacity
+feature_mode: backdoor
+n_features: 8
+num_layers: 2
+train_epochs: 20
+train_lr: 0.2
+
+# Unlearning method (SHAP attribution + QFI-preconditioned ascent)
+shap_permutations: 16
+unlearn_lr: 0.4
+unlearn_max_steps: 12
+mask_quantile: 0.5
+max_samples_per_client: 120

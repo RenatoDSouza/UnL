@@ -1,0 +1,16 @@
+{
+  "archived_at": "2026-07-28",
+  "file_count_excluding_this_manifest": 160,
+  "aggregate_sha256_before_this_manifest": "ee14981aff0b49cf18af0c45176be25f13d3ffc0d2fdff092486e9d95f221548",
+  "algorithm": "sha256 of sha256sum lines sorted by file path for every archived file except this manifest",
+  "original_roots": [
+    "experiments/1_version",
+    "experiments/2_version",
+    "experiments/3_version",
+    "experiments/componentes_legados/qfl_grid_search",
+    "experiments/componentes_legados/qfl_training",
+    "experiments/componentes_legados/qfl_unlearning_qfi",
+    "validacao"
+  ],
+  "content_modified_during_archive": false
+}

@@ -1,0 +1,8 @@
+Status: completed
+Experimento: QFL training (iqp, seed=7)
+Progresso: 1/1
+Atualizado (UTC): 2026-07-20T21:50:29.588585+00:00
+ETA (segundos): 0.0
+seed: 7
+encoding: "iqp"
+metrics: {"duration": 1.3628031449625269, "global_accuracy": 0.75, "global_loss": 0.2297460021467808, "num_clients": 2.0, "train_accuracy": 0.75, "train_loss": 0.22850511250093494}

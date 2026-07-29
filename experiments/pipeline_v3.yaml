@@ -1,0 +1,52 @@
+experiment_name: qfl_scientific_pipeline_v3
+
+device:
+  prefer_gpu: true
+
+dataset:
+  cache_path: data/femnist_digits_0_1.npz
+
+seeds:
+  data_split: 2026
+  screening: [42, 43, 44]
+  refinement: [42, 43, 44, 45, 46]
+  confirmatory: [52, 53, 54, 55, 56]
+  client_sampling: [142, 143, 144, 145, 146]
+  mia_attack: [242, 243, 244, 245, 246]
+
+selection:
+  split: validation
+  primary_metric: macro_balanced_accuracy
+  rule: one_standard_error
+
+screening:
+  fixed:
+    num_clients: 5
+    feature_mode: binary
+    n_features: 8
+    max_samples_per_client: 120
+    num_rounds: 10
+    local_epochs: 4
+  grid:
+    encoding: [angle, iqp, reupload]
+    num_layers: [2, 4]
+    learning_rate: [0.05, 0.1, 0.2]
+    data_reuploads: [1, 2]
+
+refinement:
+  top_k: 3
+  num_rounds: 20
+  learning_rate_multiplier: [0.5, 1.0, 1.5]
+  local_epochs: [4, 8]
+
+unlearning:
+  excluded_client_id: client_0
+  methods: [no_unlearning, retrain_complete, shap_only, qfi_only, shap_qfi]
+  shap_permutations: 16
+  mask_quantile: 0.35
+  learning_rate: 0.1
+  max_steps: 20
+  retain_margin: 0.02
+
+smoke:
+  max_samples_per_client: 12

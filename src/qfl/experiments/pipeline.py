@@ -58,6 +58,9 @@ class TrainingExperimentConfig:
     train_epochs: int = 6
     train_lr: float = 0.2
     output_dir: str = "experiments/qfl_training/outputs"
+    evaluation_split: str = "validation"
+    data_split_seed: int = 2026
+    client_sampling_seed: int | None = None
 
 
 @dataclass(frozen=True)
@@ -148,22 +151,18 @@ def _aggregate_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
             flattened.append(run)
     numeric_keys = sorted({key for run in flattened for key, value in run.items() if isinstance(value, (int, float))})
     aggregates: dict[str, Any] = {"num_runs": len(runs), "runs": runs}
+    from qfl.evaluation.statistics import summarize_samples
     for key in numeric_keys:
         values = [float(run[key]) for run in flattened if isinstance(run.get(key), (int, float))]
-        values_sorted = sorted(values)
-        aggregates[f"{key}_mean"] = mean(values)
-        aggregates[f"{key}_std"] = pstdev(values) if len(values) > 1 else 0.0
-        aggregates[f"{key}_median"] = median(values)
-        aggregates[f"{key}_min"] = values_sorted[0]
-        aggregates[f"{key}_max"] = values_sorted[-1]
-        if len(values) > 1:
-            stderr = aggregates[f"{key}_std"] / (len(values) ** 0.5)
-            margin = 1.96 * stderr
-            aggregates[f"{key}_ci95_low"] = aggregates[f"{key}_mean"] - margin
-            aggregates[f"{key}_ci95_high"] = aggregates[f"{key}_mean"] + margin
-        else:
-            aggregates[f"{key}_ci95_low"] = values[0]
-            aggregates[f"{key}_ci95_high"] = values[0]
+        stats = summarize_samples(values)
+        aggregates[f"{key}_mean"] = stats["mean"]
+        aggregates[f"{key}_std"] = stats["sd"]
+        aggregates[f"{key}_median"] = stats["median"]
+        aggregates[f"{key}_min"] = stats["min"]
+        aggregates[f"{key}_max"] = stats["max"]
+        aggregates[f"{key}_ci95_low"] = stats["ci95_low"]
+        aggregates[f"{key}_ci95_high"] = stats["ci95_high"]
+        aggregates[f"{key}_uncertainty_estimable"] = stats["uncertainty_estimable"]
     return aggregates
 
 
@@ -206,13 +205,15 @@ def load_yaml_config(path: str | Path) -> dict[str, Any]:
 
 
 def load_training_config(payload: dict[str, Any]) -> TrainingExperimentConfig:
+    seeds_payload = payload.get("seeds", [])
+    initialization_seeds = seeds_payload.get("model_initialization", []) if isinstance(seeds_payload, dict) else seeds_payload
     return _normalize_config(
         TrainingExperimentConfig(
             dataset_path=payload.get("dataset_path"),
             num_clients=int(payload.get("num_clients", 5)),
             num_rounds=int(payload.get("num_rounds", 3)),
             seed=int(payload.get("seed", 42)),
-            seeds=[int(seed) for seed in payload.get("seeds", [])] or None,
+            seeds=[int(seed) for seed in initialization_seeds] or None,
             encoding_modes=[str(mode) for mode in payload.get("encoding_modes", [])] or None,
             data_reuploads=int(payload.get("data_reuploads", 1)),
             prefer_gpu=bool(payload.get("prefer_gpu", True)),
@@ -223,6 +224,9 @@ def load_training_config(payload: dict[str, Any]) -> TrainingExperimentConfig:
             train_epochs=int(payload.get("train_epochs", 6)),
             train_lr=float(payload.get("train_lr", 0.2)),
             output_dir=str(payload.get("output_dir", "experiments/qfl_training/outputs")),
+            evaluation_split=str(payload.get("evaluation_split", "validation")),
+            data_split_seed=int(payload.get("data_split_seed", seeds_payload.get("data_split", 2026) if isinstance(seeds_payload, dict) else 2026)),
+            client_sampling_seed=payload.get("client_sampling_seed", (seeds_payload.get("client_sampling") or [None])[0] if isinstance(seeds_payload, dict) else None),
         )
     )
 
@@ -253,6 +257,10 @@ def load_unlearning_config(payload: dict[str, Any]) -> UnlearningExperimentConfi
         )
     )
 
+def load_femnist_data(num_clients: int = 5, dataset_path: str | None = None, prefer_gpu: bool = True, encoding: str = "angle", data_reuploads: int = 1, max_samples_per_client: int | None = None, feature_mode: str = "quadrants", n_features: int = 8, train_epochs: int = 6, train_lr: float = 0.2, num_layers: int = 2, seed: int = 0):
+    return _build_clients(num_clients=num_clients, dataset_path=dataset_path, prefer_gpu=prefer_gpu, encoding=encoding, data_reuploads=data_reuploads, max_samples_per_client=max_samples_per_client, feature_mode=feature_mode, n_features=n_features, train_epochs=train_epochs, train_lr=train_lr, num_layers=num_layers, seed=seed)
+
+
 def _build_clients(num_clients: int, dataset_path: str | None = None, prefer_gpu: bool = True, encoding: str = "angle", data_reuploads: int = 1, max_samples_per_client: int | None = None, feature_mode: str = "quadrants", n_features: int = 8, train_epochs: int = 6, train_lr: float = 0.2, num_layers: int = 2, seed: int = 0):
     if feature_mode == "binary":
         client_splits = load_femnist_binary_partitions(num_clients=num_clients, n_features=n_features, seed=seed)
@@ -277,11 +285,26 @@ def _build_clients(num_clients: int, dataset_path: str | None = None, prefer_gpu
         client_splits = load_femnist_partitions(num_clients=num_clients, feature_mode=feature_mode, n_features=n_features, seed=seed)
     if max_samples_per_client:
         client_splits = [
-            FEMNISTSplit(split.client_id, split.x[:max_samples_per_client], split.y[:max_samples_per_client], split.x_eval, split.y_eval)
+            FEMNISTSplit(split.client_id, split.x[:max_samples_per_client], split.y[:max_samples_per_client], split.x_eval, split.y_eval, split.x_test, split.y_test)
             for split in client_splits
         ]
-    clients = [
-        FederatedClient(
+    # Legacy loaders expose one held-out pool. Split it deterministically into
+    # validation and locked test halves at the integration boundary.
+    split_rng = np.random.default_rng(seed)
+    clients = []
+    for split in client_splits:
+        if split.x_test is not None and split.y_test is not None:
+            x_val = split.x_eval if split.x_eval is not None else split.x[:0]
+            y_val = split.y_eval if split.y_eval is not None else split.y[:0]
+            x_test, y_test = split.x_test, split.y_test
+        elif split.x_eval is not None and split.y_eval is not None:
+            held_order = split_rng.permutation(len(split.x_eval)); midpoint = len(held_order) // 2
+            val_idx, test_idx = held_order[:midpoint], held_order[midpoint:]
+            x_val, y_val = split.x_eval[val_idx], split.y_eval[val_idx]
+            x_test, y_test = split.x_eval[test_idx], split.y_eval[test_idx]
+        else:
+            x_val = x_test = split.x[:0]; y_val = y_test = split.y[:0]
+        clients.append(FederatedClient(
             split.client_id,
             split.x,
             split.y,
@@ -293,9 +316,8 @@ def _build_clients(num_clients: int, dataset_path: str | None = None, prefer_gpu
             lr=train_lr,
             x_eval=split.x_eval,
             y_eval=split.y_eval,
-        )
-        for split in client_splits
-    ]
+            x_val=x_val, y_val=y_val, x_test=x_test, y_test=y_test,
+        ))
     from qfl.quantum.model import QuantumClassifier
 
     weight_shape = QuantumClassifier.weight_shape(num_layers, client_splits[0].x.shape[1], encoding, data_reuploads)
@@ -331,7 +353,7 @@ def run_training_experiment(config: TrainingExperimentConfig, checkpoint_name: s
             import time
             start_time = time.perf_counter()
             _, clients, server = _build_clients(config.num_clients, config.dataset_path, config.prefer_gpu, encoding, config.data_reuploads, config.max_samples_per_client, config.feature_mode, config.n_features, config.train_epochs, config.train_lr, config.num_layers, seed)
-            run = FederatedTrainingRun(server=server, clients=clients)
+            run = FederatedTrainingRun(server=server, clients=clients, evaluation_split=config.evaluation_split)
             progress = ProgressTracker(label=f"QFL training ({encoding}, seed={seed})", total_steps=config.num_rounds)
             seed_checkpoint_path = checkpoint_dir / f"{Path(checkpoint_name).stem}_{encoding}_seed{seed}.json"
             progress_checkpoint_path = seed_checkpoint_path.with_suffix(".txt")
@@ -544,6 +566,10 @@ def _run_unlearning_baselines(
     baselines: dict[str, Any] = {}
     for mode in ("no_unlearning", "shap_only", "qfi_only", "shap_qfi"):
         baseline_model = deepcopy(model)
+        weights_before = np.asarray(baseline_model.flat_weights, dtype=float).copy()
+        from qfl.evaluation.unlearning import classify_unlearning_effectiveness, functional_prediction_distance
+        audit_x = np.concatenate([split.forget_x, split.retain_x], axis=0)
+        distance_before = functional_prediction_distance(baseline_model, retrained_model, audit_x)
         start_unlearn = time.perf_counter()
         report, _ = HybridSHAPQFIUnlearner(baseline_model).run(
             split.forget_x, split.forget_y, split.retain_x, split.retain_y,
@@ -551,8 +577,18 @@ def _run_unlearning_baselines(
             num_shap_permutations=shap_permutations, mask_quantile=mask_quantile,
             lr=unlearn_lr, max_steps=unlearn_max_steps, mode=mode, seed=seed,
             retrain_forget_accuracy=forget_acc, retrain_retain_accuracy=retain_acc,
+            retrain_model=retrained_model,
         )
         duration_unlearn = time.perf_counter() - start_unlearn
+        distance_after = functional_prediction_distance(baseline_model, retrained_model, audit_x)
+        retain_drop = report.retain_accuracy_before - report.retain_accuracy_after
+        effectiveness = classify_unlearning_effectiveness(
+            weights_before=weights_before, weights_after=np.asarray(baseline_model.flat_weights),
+            distance_before=distance_before, distance_after=distance_after,
+            retain_metric_drop=retain_drop,
+        )
+        if report.unlearning_steps == 0:
+            effectiveness["effectiveness"] = "no_effect"
 
         baselines[mode] = {
             "forget_accuracy_before": report.forget_accuracy_before,
@@ -574,6 +610,11 @@ def _run_unlearning_baselines(
             "unlearning_steps": float(report.unlearning_steps),
             "shap_drop_mean": report.shap_drop_mean,
             "duration": float(duration_unlearn),
+            "stop_reason": report.stop_reason,
+            "iteration_logs": list(report.iteration_logs),
+            "functional_distance_before": distance_before,
+            "functional_distance_after": distance_after,
+            **effectiveness,
         }
     baselines["retrain_complete"] = retrain_reference
     return baselines

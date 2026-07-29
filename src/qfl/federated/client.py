@@ -28,6 +28,23 @@ class FederatedClient:
     # Held-out non-members for membership inference (never trained on).
     x_eval: np.ndarray | None = None
     y_eval: np.ndarray | None = None
+    x_val: np.ndarray | None = None
+    y_val: np.ndarray | None = None
+    x_test: np.ndarray | None = None
+    y_test: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        # ``x_eval`` was the pre-V3 held-out contract. Treat it as validation
+        # when explicit splits were not supplied, while keeping a distinct test
+        # array (possibly empty) so test access is always intentional.
+        if self.x_val is None:
+            self.x_val = self.x_eval if self.x_eval is not None else self.x_train[:0]
+        if self.y_val is None:
+            self.y_val = self.y_eval if self.y_eval is not None else self.y_train[:0]
+        if self.x_test is None:
+            self.x_test = self.x_train[:0]
+        if self.y_test is None:
+            self.y_test = self.y_train[:0]
 
     def train(self, global_weights, epochs: int | None = None, lr: float | None = None) -> ClientUpdate:
         """Run local quantum training via true gradient descent.

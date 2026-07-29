@@ -1,0 +1,30 @@
+# Federated quantum unlearning experiment (SHAP + QFI).
+# See src/qfl/experiments/pipeline.py for the semantics of each field.
+dataset_path: null
+output_dir: auto
+num_clients: 5
+num_rounds: 25
+excluded_client_id: client_0
+seed: 42
+seeds: [42]
+encoding_modes: [angle, iqp, reupload]
+data_reuploads: 3
+prefer_gpu: true
+
+# Representation / model capacity
+# Usa exclusivamente os dígitos 0 (classe 0) e 1 (classe 1) do FEMNIST.
+feature_mode: backdoor #binary
+n_features: 10
+num_layers: 3
+train_epochs: 30
+train_lr: 0.15
+
+# Unlearning method (SHAP attribution + QFI-preconditioned ascent)
+shap_permutations: 32    # Maior precisão na estimativa de Shapley (menos ruído)
+unlearn_lr: 0.15         # Passo mais estável e suave na subida de gradiente
+unlearn_max_steps: 25    # Permite convergir com o LR menor
+mask_quantile: 0.7       # Atualização cirúrgica: foca no top 30% de pesos mais influentes
+
+# Runtime bound: cap samples/client (null = use all ~380). The 8-qubit QFI
+# metric tensor is costly at full size; a cap keeps a full 3x3 grid tractable.
+max_samples_per_client: 200

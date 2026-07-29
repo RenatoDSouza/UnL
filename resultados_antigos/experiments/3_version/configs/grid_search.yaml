@@ -1,0 +1,58 @@
+version: "3_version"
+
+seeds:
+  - 42
+  - 43
+  - 44
+
+encodings:
+  - angle
+  - reupload
+
+# Training configuration for the base federated model
+feature_mode: backdoor
+n_features: 8
+num_layers: 2
+data_reuploads: 2
+num_clients: 5
+num_rounds: 20
+train_epochs: 20
+train_lr: 0.2
+max_samples_per_client: 120
+
+grid_search:
+  mask_quantile:
+    - 0.20
+    - 0.35
+    - 0.50
+    - 0.65
+
+  unlearn_lr:
+    - 0.05
+    - 0.10
+    - 0.20
+    - 0.40
+
+  damping:
+    - 1.0e-4
+    - 1.0e-3
+    - 1.0e-2
+    - 1.0e-1
+
+unlearning:
+  max_steps: 20
+  target_tolerance: 0.02
+  max_retain_accuracy_drop: 0.02
+
+backtracking:
+  reduction_factor: 0.5
+  max_trials: 8
+  minimum_step_size: 1.0e-5
+  absolute_acceptance_tolerance: 1.0e-8
+  relative_acceptance_tolerance: 1.0e-4
+  plateau_tolerance: 1.0e-5
+
+objective:
+  forget_weight: 1.0
+  retain_accuracy_weight: 2.0
+  retain_loss_weight: 0.5

@@ -1,0 +1,10 @@
+seed,encoding,scope,name,value
+7,reupload,main,qfi_trace,40.77454206599815
+7,reupload,main,forget_set_accuracy,0.8333333333333334
+7,reupload,main,forget_set_loss,0.19827169477007414
+7,reupload,main,retain_set_accuracy,0.75
+7,reupload,main,retain_set_loss,0.19043884401649194
+7,reupload,main,uninformed_accuracy,0.6666666666666666
+7,reupload,main,mia_auc,0.5688997821350763
+7,reupload,main,remaining_clients,1.0
+7,reupload,main,duration,1.5016439389437437

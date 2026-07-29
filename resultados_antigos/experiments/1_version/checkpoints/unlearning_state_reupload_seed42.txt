@@ -1,0 +1,7 @@
+Status: completed
+Experimento: QFI unlearning (reupload, seed=42)
+Progresso: 20/20
+Atualizado (UTC): 2026-07-21T07:29:58.921758+00:00
+ETA (segundos): 0.0
+seed: 42
+encoding: "reupload"
